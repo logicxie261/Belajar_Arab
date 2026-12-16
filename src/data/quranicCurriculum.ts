@@ -825,9 +825,9 @@ export const ROOT_FAMILIES: RootFamily[] = [
         arabic: 'يَرْحَمُ',
         transliteration: 'yarḥamu',
         meaning: 'Dia menyayangi / memberi rahmat',
-        exampleRef: 'QS. Al-An‘am: 133',
-        exampleArabic: 'يَشَأْ يُذْهِبْكُمْ ... وَيَرْحَمُ مَنْ يَشَاءُ',
-        exampleTranslation: 'Dia memberi rahmat kepada siapa yang Dia kehendaki.',
+        exampleRef: 'QS. Al-‘Ankabut: 21',
+        exampleArabic: 'وَيَرْحَمُ مَنْ يَشَاءُ',
+        exampleTranslation: 'Dan Dia memberi rahmat kepada siapa yang Dia kehendaki.',
       },
       {
         id: 'der-rahm-fail',

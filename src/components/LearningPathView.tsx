@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Circle } from 'lucide-react';
 import { useState } from 'react';
-import { getLessonAudioUrl, getLessonExampleAudioUrl, getQuizPromptAudioUrl } from '../data/audioMap';
+import { getLessonAudioUrl, getLessonExampleAudio, getQuizPromptAudioUrl } from '../data/audioMap';
 import { LEARNING_STAGES } from '../data/quranicCurriculum';
 import { LearningStage, SpeechSpeed, UserProgress } from '../types';
 import { playFeedbackTone } from '../utils/audioEngine';
@@ -427,29 +427,35 @@ function StageStudyWorkspace({
               )}
 
               {/* Quranic Example */}
-              <div className="rounded-xl bg-[#FAF7F0] p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#4B5952]">
-                    Contoh di Al-Qur&apos;an · {currentLesson.quranExample.reference}
-                  </span>
-                  <AudioButton
-                    arabicText={currentLesson.quranExample.arabic}
-                    audioUrl={getLessonExampleAudioUrl(currentLesson.id)}
-                    speed={speed}
-                    muted={progress.audioMuted}
-                    label="Dengar Ayat"
-                    compact
-                    onAudioFeedback={onAudioFeedback}
-                  />
-                </div>
-                <p className="font-arabic text-2xl sm:text-3xl text-[#1A2420] leading-[2] text-right" dir="rtl">
-                  {currentLesson.quranExample.arabic}
-                </p>
-                <p className="text-xs text-[#4B5952] italic">{currentLesson.quranExample.transliteration}</p>
-                <p className="text-sm font-medium text-[#1A2420]">
-                  &ldquo;{currentLesson.quranExample.translation}&rdquo;
-                </p>
-              </div>
+              {(() => {
+                const exampleAudio = getLessonExampleAudio(currentLesson.id);
+                const isPartial = exampleAudio?.isPartial ?? false;
+                return (
+                  <div className="rounded-xl bg-[#FAF7F0] p-5 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#4B5952]">
+                        {isPartial ? 'Potongan ayat' : 'Ayat utuh'} · {currentLesson.quranExample.reference}
+                      </span>
+                      <AudioButton
+                        arabicText={currentLesson.quranExample.arabic}
+                        audioUrl={exampleAudio?.clip}
+                        speed={speed}
+                        muted={progress.audioMuted}
+                        label={isPartial ? 'Dengar Potongan' : 'Dengar Ayat'}
+                        compact
+                        onAudioFeedback={onAudioFeedback}
+                      />
+                    </div>
+                    <p className="font-arabic text-2xl sm:text-3xl text-[#1A2420] leading-[2] text-right" dir="rtl">
+                      {currentLesson.quranExample.arabic}
+                    </p>
+                    <p className="text-xs text-[#4B5952] italic">{currentLesson.quranExample.transliteration}</p>
+                    <p className="text-sm font-medium text-[#1A2420]">
+                      &ldquo;{currentLesson.quranExample.translation}&rdquo;
+                    </p>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 

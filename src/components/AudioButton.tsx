@@ -1,11 +1,11 @@
 import { Square, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 import { SpeechSpeed } from '../types';
-import { speakArabicText, stopAllAudio } from '../utils/audioEngine';
+import { AudioSource, speakArabicText, stopAllAudio } from '../utils/audioEngine';
 
 interface AudioButtonProps {
   arabicText: string;
-  audioUrl?: string;
+  audioUrl?: AudioSource;
   speed: SpeechSpeed;
   muted: boolean;
   label?: string;

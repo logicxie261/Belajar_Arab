@@ -1,6 +1,6 @@
 import { CheckCircle2, Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import { getDerivationAudioUrl, getDerivationExampleAudioUrl } from '../data/audioMap';
+import { getDerivationAudioUrl, getDerivationExampleAudio } from '../data/audioMap';
 import { ROOT_FAMILIES } from '../data/quranicCurriculum';
 import { UserProgress } from '../types';
 import { playFeedbackTone } from '../utils/audioEngine';
@@ -134,26 +134,34 @@ export function RootExplorerView({
           </div>
 
           {/* Example in Verse */}
-          <div className="rounded-xl bg-[#FAF7F0] p-5 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[#4B5952]">
-                Contoh Ayat · {activeDerivation.exampleRef}
-              </span>
-              <AudioButton
-                arabicText={activeDerivation.exampleArabic}
-                audioUrl={getDerivationExampleAudioUrl(activeDerivation.id)}
-                speed={progress.speechSpeed}
-                muted={progress.audioMuted}
-                label="Dengar Ayat"
-                compact
-                onAudioFeedback={onAudioFeedback}
-              />
-            </div>
-            <p className="font-arabic text-2xl sm:text-3xl text-[#1A2420] leading-[2] text-right" dir="rtl">
-              {activeDerivation.exampleArabic}
-            </p>
-            <p className="text-sm text-[#1A2420]">&ldquo;{activeDerivation.exampleTranslation}&rdquo;</p>
-          </div>
+          {(() => {
+            const exampleAudio = getDerivationExampleAudio(activeDerivation.id);
+            const isPartial = exampleAudio?.isPartial ?? false;
+            const hasAudio = Boolean(exampleAudio?.clip);
+            return (
+              <div className="rounded-xl bg-[#FAF7F0] p-5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#4B5952]">
+                    {hasAudio ? (isPartial ? 'Potongan ayat' : 'Ayat utuh') : 'Contoh frasa'} ·{' '}
+                    {activeDerivation.exampleRef}
+                  </span>
+                  <AudioButton
+                    arabicText={activeDerivation.exampleArabic}
+                    audioUrl={exampleAudio?.clip}
+                    speed={progress.speechSpeed}
+                    muted={progress.audioMuted}
+                    label={hasAudio ? (isPartial ? 'Dengar Potongan' : 'Dengar Ayat') : 'Dengar Contoh'}
+                    compact
+                    onAudioFeedback={onAudioFeedback}
+                  />
+                </div>
+                <p className="font-arabic text-2xl sm:text-3xl text-[#1A2420] leading-[2] text-right" dir="rtl">
+                  {activeDerivation.exampleArabic}
+                </p>
+                <p className="text-sm text-[#1A2420]">&ldquo;{activeDerivation.exampleTranslation}&rdquo;</p>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Right 5 cols: Root Insight & Full Family Overview */}
