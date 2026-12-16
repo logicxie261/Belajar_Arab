@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { LEARNING_STAGES } from '../data/quranicCurriculum';
 import { LearningStage, SpeechSpeed, UserProgress } from '../types';
 import { playFeedbackTone } from '../utils/audioEngine';
+import heroManuscriptImg from '../assets/images/hero_quranic_manuscript_1797407389267.jpg';
 import { AudioButton } from './AudioButton';
 
 interface LearningPathViewProps {
@@ -15,7 +16,7 @@ interface LearningPathViewProps {
   onAudioFeedback: (message: string | null) => void;
 }
 
-const HERO_IMAGE_SRC = '/src/assets/images/hero_quranic_manuscript_1797407389267.jpg';
+const HERO_IMAGE_SRC = heroManuscriptImg;
 
 export function LearningPathView({
   progress,
