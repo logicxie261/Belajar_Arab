@@ -1,0 +1,6 @@
+{
+  "name": "Miftah Qur'ani",
+  "description": "Aplikasi belajar bahasa Arab Al-Qur'an secara bertahap, mudah dipahami, dan interaktif untuk pemula.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
