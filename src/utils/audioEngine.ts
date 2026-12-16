@@ -1,12 +1,17 @@
 import { SpeechSpeed } from '../types';
 
-export interface SpeechResult {
-  supported: boolean;
-  hasArabicVoice: boolean;
-  message?: string;
+export interface SpeechCallbacks {
+  onStart?: () => void;
+  onEnd?: () => void;
+  onError?: (msg: string) => void;
 }
 
 let audioCtx: AudioContext | null = null;
+let activeHtmlAudio: HTMLAudioElement | null = null;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+let activeEndNotifier: (() => void) | null = null;
+let speechTimeoutId: ReturnType<typeof setTimeout> | null = null;
+let speechDelayId: ReturnType<typeof setTimeout> | null = null;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -63,7 +68,6 @@ export function playFeedbackTone(kind: 'success' | 'retry' | 'tap', muted: boole
     return;
   }
 
-  // Gentle retry tone
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'sine';
@@ -77,86 +81,210 @@ export function playFeedbackTone(kind: 'success' | 'retry' | 'tap', muted: boole
   osc.stop(now + 0.19);
 }
 
-export function checkArabicSpeechSupport(): SpeechResult {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return {
-      supported: false,
-      hasArabicVoice: false,
-      message: 'Browser ini belum mendukung pemutar suara otomatis. Gunakan panduan baca transliterasi di bawah teks Arab.',
-    };
+export function stopAllAudio(): void {
+  if (speechDelayId) {
+    clearTimeout(speechDelayId);
+    speechDelayId = null;
   }
-  const voices = window.speechSynthesis.getVoices();
-  const hasArabicVoice = voices.some((v) => v.lang.toLowerCase().startsWith('ar'));
-  return {
-    supported: true,
-    hasArabicVoice,
-  };
+  if (speechTimeoutId) {
+    clearTimeout(speechTimeoutId);
+    speechTimeoutId = null;
+  }
+  if (activeHtmlAudio) {
+    try {
+      activeHtmlAudio.pause();
+      activeHtmlAudio.src = '';
+    } catch {
+      // Ignore cleanup errors
+    }
+    activeHtmlAudio = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore cancel errors
+    }
+  }
+  activeUtterance = null;
+  if (activeEndNotifier) {
+    const notify = activeEndNotifier;
+    activeEndNotifier = null;
+    notify();
+  }
 }
 
-export function speakArabicText(
+function getVoicesWithWait(): Promise<SpeechSynthesisVoice[]> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return Promise.resolve([]);
+  }
+
+  const immediate = window.speechSynthesis.getVoices();
+  if (immediate.length > 0) {
+    return Promise.resolve(immediate);
+  }
+
+  return new Promise((resolve) => {
+    let resolved = false;
+    const done = () => {
+      if (resolved) return;
+      resolved = true;
+      window.speechSynthesis.removeEventListener('voiceschanged', handleVoicesChanged);
+      resolve(window.speechSynthesis.getVoices());
+    };
+    const handleVoicesChanged = () => done();
+    window.speechSynthesis.addEventListener('voiceschanged', handleVoicesChanged);
+    setTimeout(done, 350);
+  });
+}
+
+function findArabicVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  return (
+    voices.find((v) => v.lang.toLowerCase() === 'ar-sa') ||
+    voices.find((v) => v.lang.toLowerCase().startsWith('ar')) ||
+    voices.find((v) => v.name.toLowerCase().includes('arabic'))
+  );
+}
+
+async function speakWithBrowserVoice(
   arabicText: string,
   speed: SpeechSpeed,
-  muted: boolean,
-  callbacks?: {
-    onStart?: () => void;
-    onEnd?: () => void;
-    onError?: (msg: string) => void;
-  }
-): void {
-  if (muted) {
-    callbacks?.onError?.('Audio sedang dibisukan. Aktifkan suara pada kontrol audio di atas.');
+  callbacks?: SpeechCallbacks
+): Promise<void> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    callbacks?.onEnd?.();
+    callbacks?.onError?.(
+      'Browser Anda belum mendukung suara otomatis untuk kata lepas. Gunakan tombol "Dengar Ayat" yang memakai rekaman murottal asli.'
+    );
     return;
   }
 
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    callbacks?.onError?.('Browser Anda belum mendukung fitur suara. Pelajari pelafalan lewat transliterasi yang tersedia.');
+  const voices = await getVoicesWithWait();
+  const arabicVoice = findArabicVoice(voices);
+
+  if (!arabicVoice) {
+    callbacks?.onEnd?.();
+    callbacks?.onError?.(
+      'Paket suara Arab belum terpasang di browser Chrome/Windows ini untuk kata lepas. Putar "Dengar Ayat" (rekaman asli) atau buka di Microsoft Edge untuk suara kata otomatis.'
+    );
     return;
   }
 
   try {
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(arabicText);
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice =
-      voices.find((v) => v.lang.toLowerCase() === 'ar-sa') ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('ar'));
+    window.speechSynthesis.resume();
 
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
-      utterance.lang = preferredVoice.lang;
-    } else {
-      utterance.lang = 'ar-SA';
-    }
+    speechDelayId = setTimeout(() => {
+      speechDelayId = null;
+      const utterance = new SpeechSynthesisUtterance(arabicText);
+      utterance.voice = arabicVoice;
+      utterance.lang = arabicVoice.lang;
+      utterance.rate = speed === 'slow' ? 0.62 : 0.88;
+      utterance.pitch = 1.0;
 
-    utterance.rate = speed === 'slow' ? 0.58 : 0.86;
-    utterance.pitch = 1.0;
+      activeUtterance = utterance;
 
-    let finished = false;
-    const finish = () => {
-      if (!finished) {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
         finished = true;
+        if (speechTimeoutId) {
+          clearTimeout(speechTimeoutId);
+          speechTimeoutId = null;
+        }
+        activeUtterance = null;
+        if (activeEndNotifier === finish) {
+          activeEndNotifier = null;
+        }
         callbacks?.onEnd?.();
-      }
-    };
+      };
 
-    utterance.onstart = () => {
+      activeEndNotifier = finish;
+
+      utterance.onstart = () => {
+        callbacks?.onStart?.();
+      };
+      utterance.onend = finish;
+      utterance.onerror = () => {
+        finish();
+        callbacks?.onError?.(
+          'Tidak dapat memutar suara kata Arab dari sistem. Coba putar ulang atau gunakan rekaman "Dengar Ayat".'
+        );
+      };
+
       callbacks?.onStart?.();
-    };
-    utterance.onend = finish;
-    utterance.onerror = () => {
-      finish();
-      callbacks?.onError?.(
-        'Suara bahasa Arab sistem tidak terdeteksi di perangkat ini. Anda tetap dapat berlatih menggunakan transliterasi fonetik.'
-      );
-    };
+      window.speechSynthesis.speak(utterance);
 
-    callbacks?.onStart?.();
-    window.speechSynthesis.speak(utterance);
-
-    // Safety timeout in case speechSynthesis hangs without firing onend
-    setTimeout(finish, 6000);
+      speechTimeoutId = setTimeout(finish, 6500);
+    }, 60);
   } catch {
     callbacks?.onEnd?.();
     callbacks?.onError?.('Tidak dapat memutar audio pelafalan saat ini.');
   }
+}
+
+export async function speakArabicText(
+  arabicText: string,
+  speed: SpeechSpeed,
+  muted: boolean,
+  callbacks?: SpeechCallbacks,
+  audioUrl?: string
+): Promise<void> {
+  if (muted) {
+    callbacks?.onError?.('Audio sedang dibisukan. Aktifkan suara pada tombol Audio Aktif di atas.');
+    return;
+  }
+
+  stopAllAudio();
+
+  if (audioUrl && typeof Audio !== 'undefined') {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      activeHtmlAudio = null;
+      if (activeEndNotifier === finish) {
+        activeEndNotifier = null;
+      }
+      callbacks?.onEnd?.();
+    };
+
+    try {
+      const audio = new Audio(audioUrl);
+      audio.preload = 'auto';
+      audio.playbackRate = speed === 'slow' ? 0.72 : 1.0;
+      activeHtmlAudio = audio;
+      activeEndNotifier = finish;
+
+      audio.onended = finish;
+      audio.onerror = () => {
+        if (finished) return;
+        finished = true;
+        activeHtmlAudio = null;
+        if (activeEndNotifier === finish) {
+          activeEndNotifier = null;
+        }
+        // Fallback to browser Arabic voice if MP3 fails (e.g., offline)
+        void speakWithBrowserVoice(arabicText, speed, callbacks);
+      };
+
+      callbacks?.onStart?.();
+      await audio.play();
+      // Re-apply playbackRate after play() for browsers that reset it on metadata load
+      audio.playbackRate = speed === 'slow' ? 0.72 : 1.0;
+      return;
+    } catch {
+      if (!finished) {
+        finished = true;
+        activeHtmlAudio = null;
+        if (activeEndNotifier === finish) {
+          activeEndNotifier = null;
+        }
+        await speakWithBrowserVoice(arabicText, speed, callbacks);
+      }
+      return;
+    }
+  }
+
+  await speakWithBrowserVoice(arabicText, speed, callbacks);
 }

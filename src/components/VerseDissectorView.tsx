@@ -1,5 +1,6 @@
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { getVerseAudioUrl, getVerseWordAudioUrl } from '../data/audioMap';
 import { VERSE_BREAKDOWNS } from '../data/quranicCurriculum';
 import { UserProgress } from '../types';
 import { playFeedbackTone } from '../utils/audioEngine';
@@ -151,6 +152,7 @@ export function VerseDissectorView({
 
               <AudioButton
                 arabicText={activeVerse.fullArabic}
+                audioUrl={getVerseAudioUrl(activeVerse.id)}
                 speed={progress.speechSpeed}
                 muted={progress.audioMuted}
                 label="Dengar Ayat Utuh"
@@ -298,6 +300,7 @@ export function VerseDissectorView({
             </div>
             <AudioButton
               arabicText={activeWord.arabic}
+              audioUrl={getVerseWordAudioUrl(activeWord.id)}
               speed={progress.speechSpeed}
               muted={progress.audioMuted}
               label="Dengar Kata"

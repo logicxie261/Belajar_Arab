@@ -6,6 +6,7 @@ import { RootExplorerView } from './components/RootExplorerView';
 import { VerseDissectorView } from './components/VerseDissectorView';
 import { LEARNING_STAGES } from './data/quranicCurriculum';
 import { AppView, SpeechSpeed, UserProgress } from './types';
+import { stopAllAudio } from './utils/audioEngine';
 import { clearProgress, loadProgress, saveProgress } from './utils/progressStore';
 
 export default function App() {
@@ -20,6 +21,8 @@ export default function App() {
   }, [progress]);
 
   const handleSelectNav = (view: AppView) => {
+    stopAllAudio();
+    setAudioNotice(null);
     setActiveView(view);
     if (view !== 'path') {
       setActiveStageId(null);
@@ -88,6 +91,7 @@ export default function App() {
   };
 
   const handleToggleMute = () => {
+    stopAllAudio();
     setAudioNotice(null);
     setProgress((prev) => ({ ...prev, audioMuted: !prev.audioMuted }));
   };

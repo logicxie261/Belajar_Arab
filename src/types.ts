@@ -17,12 +17,14 @@ export interface LessonItem {
   meaning: string;
   frequencyLabel: string;
   explanation: string;
+  audioUrl?: string;
   segments?: WordSegment[];
   quranExample: {
     arabic: string;
     transliteration: string;
     translation: string;
     reference: string;
+    audioUrl?: string;
   };
 }
 
@@ -54,9 +56,11 @@ export interface RootDerivation {
   arabic: string;
   transliteration: string;
   meaning: string;
+  audioUrl?: string;
   exampleRef: string;
   exampleArabic: string;
   exampleTranslation: string;
+  exampleAudioUrl?: string;
 }
 
 export interface RootFamily {
@@ -77,6 +81,7 @@ export interface VerseWordAnalysis {
   contextualMeaning: string;
   wordClass: WordClass;
   rootLetters: string;
+  audioUrl?: string;
   segments: WordSegment[];
   note: string;
 }
@@ -88,6 +93,7 @@ export interface SurahVerseBreakdown {
   verseNumber: number;
   fullArabic: string;
   fullTranslation: string;
+  audioUrl?: string;
   contextTip: string;
   words: VerseWordAnalysis[];
   translationChunks: string[];

@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Circle } from 'lucide-react';
 import { useState } from 'react';
+import { getLessonAudioUrl, getLessonExampleAudioUrl, getQuizPromptAudioUrl } from '../data/audioMap';
 import { LEARNING_STAGES } from '../data/quranicCurriculum';
 import { LearningStage, SpeechSpeed, UserProgress } from '../types';
 import { playFeedbackTone } from '../utils/audioEngine';
@@ -388,6 +389,7 @@ function StageStudyWorkspace({
                 <span className="text-xs font-semibold text-[#065F46]">{currentLesson.frequencyLabel}</span>
                 <AudioButton
                   arabicText={currentLesson.arabic.split('/')[0].trim()}
+                  audioUrl={getLessonAudioUrl(currentLesson.id)}
                   speed={speed}
                   muted={progress.audioMuted}
                   onAudioFeedback={onAudioFeedback}
@@ -432,6 +434,7 @@ function StageStudyWorkspace({
                   </span>
                   <AudioButton
                     arabicText={currentLesson.quranExample.arabic}
+                    audioUrl={getLessonExampleAudioUrl(currentLesson.id)}
                     speed={speed}
                     muted={progress.audioMuted}
                     label="Dengar Ayat"
@@ -544,6 +547,7 @@ function StageStudyWorkspace({
                         <div className="py-4 px-5 rounded-xl bg-[#FAF7F0] flex items-center justify-between gap-4">
                           <AudioButton
                             arabicText={q.arabicPrompt}
+                            audioUrl={getQuizPromptAudioUrl(q.id)}
                             speed={speed}
                             muted={progress.audioMuted}
                             label="Dengar"

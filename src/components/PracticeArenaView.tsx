@@ -1,5 +1,6 @@
 import { ArrowRight, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { getLessonAudioUrl } from '../data/audioMap';
 import { LEARNING_STAGES } from '../data/quranicCurriculum';
 import { UserProgress } from '../types';
 import { playFeedbackTone } from '../utils/audioEngine';
@@ -214,6 +215,7 @@ export function PracticeArenaView({
                 <div className="pt-1 flex justify-center">
                   <AudioButton
                     arabicText={currentQuestion.arabic}
+                    audioUrl={getLessonAudioUrl(currentQuestion.id)}
                     speed={progress.speechSpeed}
                     muted={progress.audioMuted}
                     compact

@@ -1,5 +1,6 @@
 import { CheckCircle2, Sparkles } from 'lucide-react';
 import { useState } from 'react';
+import { getDerivationAudioUrl, getDerivationExampleAudioUrl } from '../data/audioMap';
 import { ROOT_FAMILIES } from '../data/quranicCurriculum';
 import { UserProgress } from '../types';
 import { playFeedbackTone } from '../utils/audioEngine';
@@ -124,6 +125,7 @@ export function RootExplorerView({
             <div className="pt-2 flex justify-center">
               <AudioButton
                 arabicText={activeDerivation.arabic}
+                audioUrl={getDerivationAudioUrl(activeDerivation.id)}
                 speed={progress.speechSpeed}
                 muted={progress.audioMuted}
                 onAudioFeedback={onAudioFeedback}
@@ -139,6 +141,7 @@ export function RootExplorerView({
               </span>
               <AudioButton
                 arabicText={activeDerivation.exampleArabic}
+                audioUrl={getDerivationExampleAudioUrl(activeDerivation.id)}
                 speed={progress.speechSpeed}
                 muted={progress.audioMuted}
                 label="Dengar Ayat"
